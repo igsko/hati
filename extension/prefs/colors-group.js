@@ -45,9 +45,17 @@ export function buildColorsGroup(settings) {
     title: "Colors",
   });
 
+  const interfaceSettings = new Gio.Settings({
+    schema_id: "org.gnome.desktop.interface",
+  });
+
+  const hasAccentColor = interfaceSettings.settings_schema.has_key("accent-color");
+
   const systemAccentRow = new Adw.SwitchRow({
     title: "Use System Accent Color",
-    subtitle: "Sync with desktop accent (GNOME 46+)",
+    subtitle: hasAccentColor
+      ? "Sync with desktop accent (GNOME 47+)"
+      : "Requires GNOME 47 or newer",
   });
   settings.bind(
     "use-system-accent",
@@ -55,6 +63,9 @@ export function buildColorsGroup(settings) {
     "active",
     Gio.SettingsBindFlags.DEFAULT,
   );
+  if (!hasAccentColor && settings.get_boolean("use-system-accent")) {
+    settings.set_boolean("use-system-accent", false);
+  }
   group.add(systemAccentRow);
 
   const colorRow = new Adw.ActionRow({
@@ -100,9 +111,10 @@ export function buildColorsGroup(settings) {
 
   const updateSensitivity = () => {
     const rgbEnabled = settings.get_boolean("rgb-enabled");
-    const useSystemAccent = settings.get_boolean("use-system-accent");
+    const useSystemAccent =
+      hasAccentColor && settings.get_boolean("use-system-accent");
 
-    systemAccentRow.sensitive = !rgbEnabled;
+    systemAccentRow.sensitive = hasAccentColor && !rgbEnabled;
     colorButton.sensitive = !rgbEnabled && !useSystemAccent;
   };
 

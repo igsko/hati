@@ -4,6 +4,7 @@
 import Clutter from "gi://Clutter";
 import Shell from "gi://Shell";
 import St from "gi://St";
+import Meta from "gi://Meta";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import { getShapeValue } from "../utils.js";
 import { SpotlightEffect } from "../shaders/spotlight-effect.js";
@@ -169,8 +170,17 @@ export class Spotlight {
 
     // re-enabled when the actor is gone, which also covers the fade-out
     // outliving deactivate()
-    global.compositor.disable_unredirect();
-    this._actor.connect("destroy", () => global.compositor.enable_unredirect());
+    if (global.compositor?.disable_unredirect)
+      global.compositor.disable_unredirect();
+    else
+      Meta.disable_unredirect_for_display(global.display);
+
+    this._actor.connect("destroy", () => {
+      if (global.compositor?.enable_unredirect)
+        global.compositor.enable_unredirect();
+      else
+        Meta.enable_unredirect_for_display(global.display);
+    });
 
     this._actor.ease({
       opacity: 255,

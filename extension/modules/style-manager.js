@@ -25,7 +25,11 @@ const ACCENT_COLORS = {
 export function getColorString(settings, interfaceSettings) {
   let colorString = settings.get_string("color");
 
-  if (interfaceSettings && settings.get_boolean("use-system-accent")) {
+  if (
+    interfaceSettings &&
+    interfaceSettings.settings_schema.has_key("accent-color") &&
+    settings.get_boolean("use-system-accent")
+  ) {
     const accent = interfaceSettings.get_string("accent-color");
     if (ACCENT_COLORS[accent]) {
       colorString = ACCENT_COLORS[accent];

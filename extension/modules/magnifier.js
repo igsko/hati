@@ -4,6 +4,7 @@
 import Clutter from "gi://Clutter";
 import Shell from "gi://Shell";
 import St from "gi://St";
+import Meta from "gi://Meta";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 
 import { MagnifierClipEffect } from "../shaders/magnifier-clip-effect.js";
@@ -353,8 +354,17 @@ export class Magnifier {
   _setUnredirect(enabled) {
     if (enabled === !this._unredirectDisabled) return;
 
-    if (enabled) global.compositor.enable_unredirect();
-    else global.compositor.disable_unredirect();
+    if (enabled) {
+      if (global.compositor?.enable_unredirect)
+        global.compositor.enable_unredirect();
+      else
+        Meta.enable_unredirect_for_display(global.display);
+    } else {
+      if (global.compositor?.disable_unredirect)
+        global.compositor.disable_unredirect();
+      else
+        Meta.disable_unredirect_for_display(global.display);
+    }
     this._unredirectDisabled = !enabled;
   }
 

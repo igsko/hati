@@ -60,14 +60,16 @@ export default class HatiExtension extends Extension {
     );
 
     // watch for system accent changes
-    this._interfaceSettingsChangedId = this._interfaceSettings.connect(
-      "changed::accent-color",
-      () => {
-        if (this._settings.get_boolean("use-system-accent")) {
-          this._refreshStyle();
-        }
-      },
-    );
+    if (this._interfaceSettings.settings_schema.has_key("accent-color")) {
+      this._interfaceSettingsChangedId = this._interfaceSettings.connect(
+        "changed::accent-color",
+        () => {
+          if (this._settings.get_boolean("use-system-accent")) {
+            this._refreshStyle();
+          }
+        },
+      );
+    }
 
     this._syncIndicator();
 
@@ -177,10 +179,19 @@ export default class HatiExtension extends Extension {
     global.stage.add_child(this._containerActor);
 
     // keep unredirect off for as long as the actor exists
-    global.compositor.disable_unredirect();
-    this._containerActor.connect("destroy", () =>
-      global.compositor.enable_unredirect(),
-    );
+    if (global.compositor?.disable_unredirect) {
+      global.compositor.disable_unredirect();
+    } else {
+      Meta.disable_unredirect_for_display(global.display);
+    }
+    
+    this._containerActor.connect("destroy", () => {
+      if (global.compositor?.enable_unredirect) {
+        global.compositor.enable_unredirect();
+      } else {
+        Meta.enable_unredirect_for_display(global.display);
+      }
+    });
 
     // start physics, driven by the frame clock of the monitor the highlight
     // is on, so every frame gets a fresh position at any refresh rate
@@ -195,7 +206,9 @@ export default class HatiExtension extends Extension {
     this._lastPointer = null;
 
     // timeline pauses while nothing moves
-    this._cursorTracker = global.backend.get_cursor_tracker();
+    this._cursorTracker = global.backend?.get_cursor_tracker // cursor tracker fallback
+      ? global.backend.get_cursor_tracker()
+      : Meta.CursorTracker.get_for_display(global.display);
     this._cursorMovedId = this._cursorTracker.connect(
       "position-invalidated",
       () => this._wake(),
@@ -450,7 +463,9 @@ export default class HatiExtension extends Extension {
     if (enabled === !!this._rgbTint) return;
 
     if (enabled) {
-      this._rgbTintColor = new Cogl.Color({
+      // Cogl.Color replaces Clutter.Color in GNOME 47+
+      const ColorClass = Clutter.Color ?? Cogl.Color;
+      this._rgbTintColor = new ColorClass({
         red: 255,
         green: 255,
         blue: 255,
